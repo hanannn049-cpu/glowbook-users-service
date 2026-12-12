@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BeauticianController;
-use App\Http\Controllers\SsoController;
+
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1');
 Route::get('/health', function () {
@@ -12,10 +12,6 @@ Route::get('/health', function () {
         'status' => 'online'
     ]);
 });
-Route::post('/sso/exchange', [
-    SsoController::class,
-    'exchange'
-])->middleware('throttle:10,1');
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout',
