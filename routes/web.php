@@ -7,7 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\BeauticianController;
 use App\Http\Controllers\DashboardController;
-
+use App\Http\Controllers\SsoController;
 Route::get('/', function () {
     return view('welcome');
 })->name('landing');
@@ -93,3 +93,8 @@ Route::middleware(['auth', 'role:customer'])
         ])->name('customer.dashboard');
 
     });
+
+    Route::get('/sso/launch/{destination}', [
+    SsoController::class,
+    'launch'
+])->middleware('auth')->name('sso.launch');

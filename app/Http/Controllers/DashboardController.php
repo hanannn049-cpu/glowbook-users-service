@@ -16,6 +16,8 @@ class DashboardController extends Controller
         private GlowBookClient $client
     ) {}
 
+    // Admin Dashboard
+
     public function admin(Request $request)
     {
         return $this->withToken($request, function ($token) {
@@ -39,7 +41,6 @@ class DashboardController extends Controller
 
             return view('admin.dashboard', [
 
-                // Users Service
                 'totalUsers' => User::count(),
 
                 'customers' => User::where(
@@ -68,7 +69,6 @@ class DashboardController extends Controller
                     ->take(5)
                     ->get(),
 
-                // Bookings Service
                 'totalBookings' => $bookings?->count(),
 
                 'todayAppointments' =>
@@ -78,27 +78,25 @@ class DashboardController extends Controller
                     ?->where('status', 'pending')
                     ->count(),
 
-                // Payments Service
                 'todayRevenue' => $revenue['total_revenue']
                     ?? null,
 
                 'paidBookings' => $revenue['paid_count']
                     ?? null,
 
-                // Reviews Service
                 'averageRating' => $reviews['average']
                     ?? null,
 
                 'totalReviews' => $reviews['count']
                     ?? null,
 
-                'links' => config(
-                    'glowbook.links.admin', []
-                ),
+                'links' => $this->dashboardLinks('admin'),
 
             ]);
         });
     }
+
+    // Customer Dashboard
 
     public function customer(Request $request)
     {
@@ -159,13 +157,13 @@ class DashboardController extends Controller
 
                 'appointments' => $upcoming?->take(10),
 
-                'links' => config(
-                    'glowbook.links.customer', []
-                ),
+                'links' => $this->dashboardLinks('customer'),
 
             ]);
         });
     }
+
+    // Beautician Dashboard
 
     public function beautician(Request $request)
     {
@@ -192,7 +190,6 @@ class DashboardController extends Controller
                 $bookings
             );
 
-            // Reviews belonging to this beautician's bookings.
             $averageRating = null;
 
             if ($bookings !== null && $bookings->isNotEmpty()) {
@@ -246,18 +243,16 @@ class DashboardController extends Controller
 
                 'schedule' => $today,
 
-                'links' => config(
-                    'glowbook.links.beautician', []
-                ),
+                'links' => $this->dashboardLinks('beautician'),
 
             ]);
         });
     }
 
+    // Retrieve bookings from Bookings Service
+
     private function bookings(string $token): ?Collection
     {
-        // Enable only after confirming that Bookings uses
-        // the actual user IDs and enforces access control.
         if (!config('glowbook.bookings_verified')) {
             return null;
         }
@@ -295,6 +290,8 @@ class DashboardController extends Controller
         return collect($records)->unique('id')->values();
     }
 
+    // Today's appointments
+
     private function todayAppointments(
         ?Collection $bookings
     ): ?Collection {
@@ -311,6 +308,8 @@ class DashboardController extends Controller
 
         })->sortBy('start_time')->values();
     }
+
+    // Upcoming appointments
 
     private function upcomingAppointments(
         ?Collection $bookings
@@ -333,6 +332,8 @@ class DashboardController extends Controller
         })->sortBy('start_time')->values();
     }
 
+    // Convert dates to Saudi Arabia timezone
+
     private function parseDate($value): ?Carbon
     {
         if (!$value) {
@@ -347,6 +348,8 @@ class DashboardController extends Controller
             return null;
         }
     }
+
+    // Temporary API token for dashboard requests
 
     private function withToken(
         Request $request,
@@ -373,5 +376,28 @@ class DashboardController extends Controller
         } finally {
             $accessToken->accessToken->delete();
         }
+    }
+
+    // Shared authentication links
+
+    private function dashboardLinks(string $role): array
+    {
+        $targets = config(
+            "glowbook.links.{$role}",
+            []
+        );
+
+        $links = [];
+
+        foreach ($targets as $key => $target) {
+
+            $links[$key] = !empty($target)
+                ? route('sso.launch', [
+                    'destination' => $key
+                ])
+                : null;
+        }
+
+        return $links;
     }
 }
