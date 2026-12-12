@@ -42,9 +42,32 @@ class BeauticianController extends Controller
         $beautician = $this->activeBeauticians()
             ->findOrFail($id);
 
+        $days = [
+            'sunday' => 0,
+            'monday' => 1,
+            'tuesday' => 2,
+            'wednesday' => 3,
+            'thursday' => 4,
+            'friday' => 5,
+            'saturday' => 6,
+        ];
+
+        $hours = $beautician->workingHours->map(
+            function ($hour) use ($days) {
+
+                $data = $hour->toArray();
+
+                $data['day_of_week'] =
+                    $days[strtolower(trim($hour->day))]
+                    ?? null;
+
+                return $data;
+            }
+        );
+
         return response()->json([
             'beautician_id' => $beautician->id,
-            'working_hours' => $beautician->workingHours
+            'working_hours' => $hours
         ]);
     }
 }
